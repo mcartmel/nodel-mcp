@@ -5,8 +5,8 @@ independent unsupported preview (`v0.1.x`), is not affiliated with Museum Victor
 and does **not** imply upstream endorsement.
 
 The source and release repository is [`mcartmel/nodel-mcp`](https://github.com/mcartmel/nodel-mcp).
-For compatibility, the v0.1 runtime, package, service, state paths, and release
-artifacts remain named `nodel-ai`.
+The v0.1 runtime, npm package, tarball, and system-wide state paths retain the
+`nodel-ai` name for compatibility. The systemd units are named `nodel-mcp.service`.
 
 Clone the repository for development:
 
@@ -15,6 +15,7 @@ git clone https://github.com/mcartmel/nodel-mcp.git
 ```
 
 Released archives and checksums are published on the [GitHub Releases](https://github.com/mcartmel/nodel-mcp/releases) page.
+For systemd upgrades, use the [canonical upgrade procedure](docs/operations.md#4-upgrades-and-rollback); the Quick Start below is for fresh installs.
 
 ## Preview and Support Posture
 

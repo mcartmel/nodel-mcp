@@ -6,7 +6,7 @@ INSTALL_DIR="${INSTALL_DIR:-/opt/nodel-ai}"
 ENV_FILE="${ENV_FILE:-/etc/nodel-ai.env}"
 STATE_DIR="${STATE_DIR:-/var/lib/nodel-ai}"
 SERVICE_USER="${SERVICE_USER:-nodel-ai}"
-SERVICE_FILE="/etc/systemd/system/nodel-ai.service"
+SERVICE_FILE="/etc/systemd/system/nodel-mcp.service"
 NODE_BIN="${NODE_BIN:-}"
 DRY_RUN="${NODL_INSTALL_DRY_RUN:-${INSTALL_DRY_RUN:-0}}"
 
@@ -180,16 +180,16 @@ else
   run_file_action chmod 0600 "$ENV_FILE"
 fi
 
-run_file_action "$SELECTED_NODE_BIN" "$ROOT_DIR/scripts/systemd-render.mjs" "$ROOT_DIR/systemd/nodel-ai.system.service.in" "$SERVICE_FILE" \
+run_file_action "$SELECTED_NODE_BIN" "$ROOT_DIR/scripts/systemd-render.mjs" "$ROOT_DIR/systemd/nodel-mcp.system.service.in" "$SERVICE_FILE" \
   "INSTALL_DIR=$INSTALL_DIR" "ENV_FILE=$ENV_FILE" "STATE_DIR=$STATE_DIR" \
   "SERVICE_USER=$SERVICE_USER" "NODE_BIN=$SELECTED_NODE_BIN"
 
 run_file_action systemctl daemon-reload
-run_file_action systemctl enable nodel-ai.service
+run_file_action systemctl enable nodel-mcp.service
 
 printf '%s\n' "Installed system service: $SERVICE_FILE"
 printf '%s\n' "Install app files under: $INSTALL_DIR"
 printf '%s\n' "Config file: $ENV_FILE"
 printf '%s\n' "State directory: $STATE_DIR"
-printf '%s\n' "Start with: systemctl start nodel-ai.service"
-printf '%s\n' "Logs: journalctl -u nodel-ai.service -f"
+printf '%s\n' "Start with: systemctl start nodel-mcp.service"
+printf '%s\n' "Logs: journalctl -u nodel-mcp.service -f"

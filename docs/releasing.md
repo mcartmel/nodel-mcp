@@ -1,8 +1,9 @@
 # Releasing
 
 This project is distributed through the [nodel-mcp repository](https://github.com/mcartmel/nodel-mcp)
-and GitHub Releases only. The v0.1 runtime/package/service remains `nodel-ai`
-for compatibility. `v0.1.0` is not published to npm and no container image is
+and GitHub Releases only. The v0.1 runtime, npm package, and release tarball
+retain the `nodel-ai` name for compatibility; the systemd unit is
+`nodel-mcp.service`. `v0.1.0` is not published to npm and no container image is
 produced.
 
 ## Checklist
@@ -115,8 +116,15 @@ provenance.
 
 ## Installing a release archive
 
-Extract `nodel-ai-v<version>.tar.gz`, copy `.env.example` to `.env`, set
-`NODEL_STATE_DIR` to a private directory, and run:
+For an existing systemd installation, follow the canonical [upgrade procedure
+in the operations guide](operations.md#4-upgrades-and-rollback). It identifies
+the legacy unit paths and service identity and preserves the existing
+configuration and state. The fresh-install steps below are only for a new
+installation; never copy `.env.example` over an existing configuration.
+
+For a **fresh installation**, extract `nodel-ai-v<version>.tar.gz`, initialize
+configuration from the example, set `NODEL_STATE_DIR` to a private directory,
+and run:
 
 ```sh
 cp .env.example .env

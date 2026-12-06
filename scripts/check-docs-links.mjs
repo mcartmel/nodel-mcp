@@ -38,7 +38,7 @@ for (const file of publicFiles.filter((item) => item.endsWith(".md"))) {
 }
 for (const file of publicFiles.filter((item) => !item.endsWith(".md"))) {
   const content = await readFile(file, "utf8");
-  if (content.includes("/home/nodel") && file !== "systemd/nodel-ai.service")
+  if (content.includes("/home/nodel") && file !== "systemd/nodel-mcp.service")
     errors.push(`${file}: host-specific /home/nodel path`);
   if (privateRepository.test(content)) errors.push(`${file}: private repository link`);
   if (privateHistory.test(content)) errors.push(`${file}: private source-history reference`);

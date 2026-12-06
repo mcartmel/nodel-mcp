@@ -21,10 +21,13 @@ test("systemd renderer preserves shell-special path characters", () => {
 
 test("systemd stop timeout exceeds the default bounded shutdown", async () => {
   const [user, system] = await Promise.all([
-    readFile(new URL("../systemd/nodel-ai.service", import.meta.url), "utf8"),
-    readFile(new URL("../systemd/nodel-ai.system.service.in", import.meta.url), "utf8"),
+    readFile(new URL("../systemd/nodel-mcp.service", import.meta.url), "utf8"),
+    readFile(new URL("../systemd/nodel-mcp.system.service.in", import.meta.url), "utf8"),
   ]);
-  for (const unit of [user, system]) assert.match(unit, /TimeoutStopSec=15s/u);
+  for (const unit of [user, system]) {
+    assert.match(unit, /^Description=Nodel MCP sidecar$/mu);
+    assert.match(unit, /TimeoutStopSec=15s/u);
+  }
 });
 
 test("SBOM resolves final nested package names and deduplicates purls", () => {

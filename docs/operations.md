@@ -336,12 +336,92 @@ Backups may contain credentials and must be protected like `.env`.
 
 ### Upgrade checklist
 
-1. Stop the sidecar.
-2. Back up `.env` and `.state`.
-3. Deploy the new archive files and run `npm ci --omit=dev`; do not build in the install tree.
-4. Start in read-only mode.
-5. Run readiness and read smoke checks.
-6. Enable maintenance gates only if maintenance is required.
+This is the canonical procedure for systemd upgrades, including moving to a newly
+extracted release directory. Do not run the fresh-install `cp .env.example .env`
+step over an existing configuration. The user installer defaults `ENV_FILE` and
+`STATE_DIR` to `.env` and `.state` in the new release directory unless overridden.
+The system installer defaults them to `/etc/nodel-ai.env` and
+`/var/lib/nodel-ai`. Explicitly point the installer at the existing configuration
+and intended state path, or deliberately migrate state before installing.
+
+1. Identify the unit's existing paths and service identity without displaying
+   environment-file contents or secrets. For a user service, run as the account
+   that owns it:
+
+   ```sh
+   systemctl --user show nodel-ai.service \
+     -p WorkingDirectory -p EnvironmentFiles -p ReadWritePaths
+   ```
+
+   For a system service, inspect as an administrator:
+
+   ```sh
+   sudo systemctl show nodel-ai.service \
+     -p User -p Group -p WorkingDirectory -p EnvironmentFiles -p ReadWritePaths
+   ```
+
+   Use `WorkingDirectory` to locate a relative `.state` and `EnvironmentFiles`
+   to identify the legacy config file. These properties report paths, not the
+   contents of `.env`. Preserve the existing service identity: keep running the
+   user installer as the same user, and set `SERVICE_USER` to the existing
+   system service account (and retain its group/ownership arrangement).
+
+2. Stop **and disable** the old unit in the same scope before installing or
+   enabling the new one:
+
+   ```sh
+   systemctl --user disable --now nodel-ai.service
+   # or, for system scope:
+   sudo systemctl disable --now nodel-ai.service
+   ```
+
+   Do not enable both units; they must not run concurrently against one state
+   directory. Back up the existing environment file and state directory using
+   protected permissions before proceeding.
+
+3. Extract the release to the target directory and install dependencies there
+   with `npm ci --omit=dev`; do not build in the install tree. Decide the actual
+   state path before running an installer. Both installers create a missing
+   `STATE_DIR`, so if moving the existing state, move it now and only when the
+   destination does not already exist. Preserve its ownership and restrictive
+   permissions; never move a directory into an existing destination, which can
+   nest the old state or mix it with unrelated state. Otherwise retain the
+   existing state path. Set `NODEL_STATE_DIR` in the existing environment file
+   to the chosen path and pass that same path as `STATE_DIR` to the installer. A
+   relative `.state` resolves against the new `WorkingDirectory`, so use it only
+   when the existing state has been moved to that exact location. For retained
+   state, set `NODEL_STATE_DIR` to its absolute path.
+
+4. Run the installer from the extracted release. For user scope, pass the
+   existing environment file and chosen state path explicitly:
+
+   ```sh
+   INSTALL_DIR=/absolute/path/to/new-release \
+   ENV_FILE=/absolute/path/to/existing.env \
+   STATE_DIR=/absolute/path/to/chosen-state \
+   scripts/install-systemd-user.sh
+   ```
+
+   For system scope, run as root and retain the existing service account:
+
+   ```sh
+   sudo env INSTALL_DIR=/absolute/path/to/new-release \
+     ENV_FILE=/absolute/path/to/existing.env \
+     STATE_DIR=/absolute/path/to/chosen-state \
+     SERVICE_USER=existing-service-account \
+     scripts/install-systemd-system.sh
+   ```
+
+   The system installer copies release files into `INSTALL_DIR`; its `ENV_FILE`,
+   `STATE_DIR`, and `SERVICE_USER` must still identify the existing deployment.
+   The installer configures `NODEL_STATE_DIR`/`ReadWritePaths` from `STATE_DIR`;
+   verify the environment file does not override it with a different value.
+   Do not start with a fresh empty state directory.
+
+5. Start `nodel-mcp.service` in the same scope, verify readiness and read-only
+   smoke checks, and enable maintenance gates only if maintenance is required.
+   Use `systemctl --user start nodel-mcp.service` for user scope or
+   `sudo systemctl start nodel-mcp.service` for system scope.
 
 ### Rollback checklist
 
@@ -377,9 +457,14 @@ state before retrying operations.
 The system and user installers accept configurable install, environment, state,
 service user, and Node binary paths. Values are rendered by Node rather than
 interpolated through `sed`, so spaces, `#`, `&`, and backslashes are preserved.
-Defaults are the extracted directory, `.env`, and `.state` for user installs;
-system installs default to `/opt/nodel-ai`, `/etc/nodel-ai.env`, and
-`/var/lib/nodel-ai`.
+The user installer defaults `INSTALL_DIR` to the extracted release directory,
+`ENV_FILE` to `$INSTALL_DIR/.env`, and `STATE_DIR` to `$INSTALL_DIR/.state`;
+these defaults follow the new release when installing from a newly extracted
+directory. The system installer defaults to `/opt/nodel-ai`,
+`/etc/nodel-ai.env`, and `/var/lib/nodel-ai` respectively.
+
+For the canonical upgrade procedure, including path discovery and preserving
+configuration, state, and service identity, see [Upgrades and rollback](#4-upgrades-and-rollback).
 
 Use the provided scripts:
 

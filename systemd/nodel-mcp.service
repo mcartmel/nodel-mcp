@@ -1,5 +1,5 @@
 [Unit]
-Description=Nodel AI MCP sidecar
+Description=Nodel MCP sidecar
 After=network.target
 
 [Service]

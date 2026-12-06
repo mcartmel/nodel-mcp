@@ -3,7 +3,7 @@ set -eu
 
 ROOT_DIR="$(CDPATH="" cd -- "$(dirname -- "$0")/.." && pwd)"
 SERVICE_DIR="${HOME}/.config/systemd/user"
-SERVICE_FILE="${SERVICE_DIR}/nodel-ai.service"
+SERVICE_FILE="${SERVICE_DIR}/nodel-mcp.service"
 INSTALL_DIR="${INSTALL_DIR:-$ROOT_DIR}"
 ENV_FILE="${ENV_FILE:-$INSTALL_DIR/.env}"
 STATE_DIR="${STATE_DIR:-$INSTALL_DIR/.state}"
@@ -133,12 +133,12 @@ else
 fi
 
 run_file_action mkdir -p "$SERVICE_DIR"
-run_file_action "$NODE_BIN" "${ROOT_DIR}/scripts/systemd-render.mjs" "${ROOT_DIR}/systemd/nodel-ai.service" "$SERVICE_FILE" \
+run_file_action "$NODE_BIN" "${ROOT_DIR}/scripts/systemd-render.mjs" "${ROOT_DIR}/systemd/nodel-mcp.service" "$SERVICE_FILE" \
   "INSTALL_DIR=$INSTALL_DIR" "ENV_FILE=$ENV_FILE" "STATE_DIR=$STATE_DIR" "NODE_BIN=$NODE_BIN"
 
 run_file_action systemctl --user daemon-reload
-run_file_action systemctl --user enable nodel-ai.service
+run_file_action systemctl --user enable nodel-mcp.service
 
 printf '%s\n' "Installed user service: ${SERVICE_FILE}"
-printf '%s\n' "Start with: systemctl --user start nodel-ai.service"
-printf '%s\n' "Logs: journalctl --user -u nodel-ai.service -f"
+printf '%s\n' "Start with: systemctl --user start nodel-mcp.service"
+printf '%s\n' "Logs: journalctl --user -u nodel-mcp.service -f"

@@ -48,7 +48,7 @@ const checkSystemd = async () => {
 
   let directory;
   try {
-    const source = await readFile("systemd/nodel-ai.system.service.in", "utf8");
+    const source = await readFile("systemd/nodel-mcp.system.service.in", "utf8");
     const rendered = renderUnit(source, {
       SERVICE_USER: "nodel-ai",
       INSTALL_DIR: "/opt/nodel-ai",
@@ -56,14 +56,14 @@ const checkSystemd = async () => {
       STATE_DIR: "/var/lib/nodel-ai",
       NODE_BIN: activeNodePath,
     });
-    directory = await mkdtemp(`${tmpdir()}/nodel-ai-unit-`);
-    const path = `${directory}/nodel-ai.service`;
+    directory = await mkdtemp(`${tmpdir()}/nodel-mcp-unit-`);
+    const path = `${directory}/nodel-mcp.service`;
     await writeFile(path, rendered);
     const result = run("systemd-analyze", ["verify", path]);
     markFailure(result.status, result.signal);
-    const userSource = await readFile("systemd/nodel-ai.service", "utf8");
+    const userSource = await readFile("systemd/nodel-mcp.service", "utf8");
     await writeFile(
-      `${directory}/nodel-ai-user.service`,
+      `${directory}/nodel-mcp-user.service`,
       renderUnit(userSource, {
         INSTALL_DIR: "/home/example/nodel-ai",
         ENV_FILE: "/home/example/nodel-ai/.env",
@@ -71,10 +71,10 @@ const checkSystemd = async () => {
         NODE_BIN: activeNodePath,
       }),
     );
-    const userResult = run("systemd-analyze", ["verify", `${directory}/nodel-ai-user.service`]);
+    const userResult = run("systemd-analyze", ["verify", `${directory}/nodel-mcp-user.service`]);
     markFailure(userResult.status, userResult.signal);
     await writeFile(
-      `${directory}/nodel-ai-special.service`,
+      `${directory}/nodel-mcp-special.service`,
       renderUnit(userSource, {
         INSTALL_DIR: "/tmp/nodel-ai space/#&%\\path",
         ENV_FILE: "/tmp/nodel-ai space/#&%\\path/.env",
@@ -82,7 +82,7 @@ const checkSystemd = async () => {
         NODE_BIN: activeNodePath,
       }),
     );
-    const specialResult = run("systemd-analyze", ["verify", `${directory}/nodel-ai-special.service`]);
+    const specialResult = run("systemd-analyze", ["verify", `${directory}/nodel-mcp-special.service`]);
     markFailure(specialResult.status, specialResult.signal);
   } finally {
     if (directory) {

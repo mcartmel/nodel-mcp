@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { accessSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -33,6 +33,64 @@ function run(script, env) {
 function requireSafeNode() {
   return process.execPath;
 }
+
+test("user installer dry-run targets the nodel-mcp service and template", async () => {
+  const root = await mkdtemp(join(tmpdir(), "nodel-install-user-unit-"));
+  try {
+    const installDir = join(root, "app");
+    await mkdir(join(installDir, "dist"), { recursive: true });
+    await writeFile(join(installDir, "dist/index.js"), "module.exports = {};\n");
+
+    const result = run(userInstaller, {
+      HOME: root,
+      NODE_BIN: requireSafeNode(),
+      INSTALL_DIR: installDir,
+      ENV_FILE: join(root, ".env"),
+      STATE_DIR: join(root, ".state"),
+      NODL_INSTALL_DRY_RUN: "1",
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /systemd\/nodel-mcp\.service/);
+    assert.ok(result.stdout.includes(`${root}/.config/systemd/user/nodel-mcp.service`));
+    assert.match(result.stdout, /systemctl --user enable nodel-mcp\.service/);
+    assert.doesNotMatch(result.stdout, /nodel-ai\.service/u);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test(
+  "system installer dry-run targets the nodel-mcp service and system template",
+  { skip: !canRunSystemInstallTest },
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), "nodel-install-system-unit-"));
+    try {
+      const serviceUser = process.env.SUDO_USER || process.env.USER || process.env.LOGNAME || "root";
+      const result = run(systemInstaller, {
+        NODE_BIN: requireSafeNode(),
+        INSTALL_DIR: repositoryRoot,
+        ENV_FILE: join(root, "nodel-ai.env"),
+        STATE_DIR: join(root, "state"),
+        SERVICE_USER: serviceUser,
+        NODL_INSTALL_DRY_RUN: "1",
+      });
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /systemd\/nodel-mcp\.system\.service\.in/);
+      assert.match(result.stdout, /\/etc\/systemd\/system\/nodel-mcp\.service/);
+      assert.match(result.stdout, /systemctl enable nodel-mcp\.service/);
+      assert.doesNotMatch(result.stdout, /nodel-ai\.service/u);
+      const installer = await readFile(systemInstaller, "utf8");
+      assert.match(installer, /INSTALL_DIR="\$\{INSTALL_DIR:-\/opt\/nodel-ai\}"/u);
+      assert.match(installer, /ENV_FILE="\$\{ENV_FILE:-\/etc\/nodel-ai\.env\}"/u);
+      assert.match(installer, /STATE_DIR="\$\{STATE_DIR:-\/var\/lib\/nodel-ai\}"/u);
+      assert.match(installer, /SERVICE_USER="\$\{SERVICE_USER:-nodel-ai\}"/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 test("user installer refuses symlink component in INSTALL_DIR", async () => {
   const root = await mkdtemp(join(tmpdir(), "nodel-install-user-"));
